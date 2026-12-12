@@ -5,6 +5,7 @@ import { env } from './config/environment';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createEventsRouter } from './modules/events/events.routes';
+import { createBookingsRouter } from './modules/bookings/bookings.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp(): Express {
 
   app.use('/api/auth', createAuthRouter());
   app.use('/api/events', createEventsRouter());
+  app.use('/api/bookings', createBookingsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

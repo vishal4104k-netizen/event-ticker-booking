@@ -27,4 +27,39 @@ export class BookingsController {
       next(error);
     }
   };
+
+  listMyBookings = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
+      }
+      const bookings = await this.bookingsService.listUserBookings(req.user.userId);
+      res.status(200).json({
+        success: true,
+        message: 'Bookings retrieved successfully',
+        data: bookings
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  cancel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
+      }
+      const booking = await this.bookingsService.cancelBooking(
+        req.user.userId,
+        req.params.id as string
+      );
+      res.status(200).json({
+        success: true,
+        message: 'Booking cancelled successfully',
+        data: booking
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

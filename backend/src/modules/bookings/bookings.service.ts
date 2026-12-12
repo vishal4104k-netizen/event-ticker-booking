@@ -1,7 +1,8 @@
 import crypto from 'crypto';
-import { Booking, BookingStatus, Prisma } from '@prisma/client';
+import { Booking, BookingStatus, Event, Prisma } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../shared/errors/AppError';
+import { EventDto, toEventDto } from '../events/events.service';
 
 export interface BookingDto {
   id: string;
@@ -14,6 +15,10 @@ export interface BookingDto {
   status: BookingStatus;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface BookingWithEventDto extends BookingDto {
+  event: EventDto;
 }
 
 export function calculateBookingTotal(unitPrice: Prisma.Decimal, quantity: number): Prisma.Decimal {
@@ -36,6 +41,13 @@ export function toBookingDto(booking: Booking): BookingDto {
     status: booking.status,
     createdAt: booking.createdAt,
     updatedAt: booking.updatedAt
+  };
+}
+
+export function toBookingWithEventDto(booking: Booking & { event: Event }): BookingWithEventDto {
+  return {
+    ...toBookingDto(booking),
+    event: toEventDto(booking.event)
   };
 }
 
@@ -93,5 +105,71 @@ export class BookingsService {
     });
 
     return toBookingDto(booking);
+  }
+
+  async listUserBookings(userId: string): Promise<BookingWithEventDto[]> {
+    const bookings = await prisma.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    return bookings.map(toBookingWithEventDto);
+  }
+
+  async cancelBooking(userId: string, bookingId: string): Promise<BookingDto> {
+    const now = new Date();
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const updated = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          userId,
+          status: 'CONFIRMED'
+        },
+        data: {
+          status: 'CANCELLED'
+        }
+      });
+
+      if (updated.count === 0) {
+        const existing = await tx.booking.findUnique({ where: { id: bookingId } });
+        if (!existing) {
+          throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+        }
+        if (existing.userId !== userId) {
+          throw new AppError('You are not authorized to cancel this booking', 403, 'FORBIDDEN');
+        }
+        throw new AppError('Booking is already cancelled', 409, 'BOOKING_ALREADY_CANCELLED');
+      }
+
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { event: true }
+      });
+
+      if (!booking) {
+        throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+      }
+
+      if (booking.event.startsAt <= now) {
+        throw new AppError(
+          'Cannot cancel booking after the event has started',
+          409,
+          'EVENT_ALREADY_STARTED'
+        );
+      }
+
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: {
+          availableSeats: { increment: booking.ticketQuantity }
+        }
+      });
+
+      return booking;
+    });
+
+    return toBookingDto(cancelled);
   }
 }
