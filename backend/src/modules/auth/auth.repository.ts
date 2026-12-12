@@ -1,4 +1,4 @@
-import { User, UserRole } from '@prisma/client';
+import { RefreshToken, User, UserRole } from '@prisma/client';
 import { prisma } from '../../config/database';
 
 export interface CreateUserParams {
@@ -15,6 +15,12 @@ export class AuthRepository {
     });
   }
 
+  async findUserById(id: string): Promise<User | null> {
+    return prisma.user.findUnique({
+      where: { id }
+    });
+  }
+
   async createUser(params: CreateUserParams): Promise<User> {
     return prisma.user.create({
       data: {
@@ -23,6 +29,29 @@ export class AuthRepository {
         passwordHash: params.passwordHash,
         role: params.role
       }
+    });
+  }
+
+  async saveRefreshToken(params: {
+    userId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }): Promise<RefreshToken> {
+    return prisma.refreshToken.create({
+      data: params
+    });
+  }
+
+  async findRefreshTokenByHash(tokenHash: string): Promise<RefreshToken | null> {
+    return prisma.refreshToken.findUnique({
+      where: { tokenHash }
+    });
+  }
+
+  async revokeRefreshTokenByHash(tokenHash: string): Promise<void> {
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() }
     });
   }
 }

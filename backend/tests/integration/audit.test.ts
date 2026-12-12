@@ -1,7 +1,7 @@
 import { beforeEach, afterAll, describe, it, expect } from 'vitest';
-import { prisma, disconnectDatabase } from '../../config/database';
-import { resetDatabase } from '../../../tests/helpers/testDb';
-import { AuditLogService } from './audit.service';
+import { prisma, disconnectDatabase } from '../../src/config/database';
+import { resetDatabase } from '../helpers/testDb';
+import { AuditLogService } from '../../src/modules/audit/audit.service';
 
 describe('AuditLogService (Integration)', () => {
   beforeEach(async () => {

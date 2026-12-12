@@ -61,9 +61,7 @@ describe('Refresh Token, Logout & SUPER_ADMIN Authorization (Integration)', () =
     const logoutRes = await request(app).post('/api/auth/logout').send({ refreshToken });
     expect(logoutRes.status).toBe(200);
 
-    const refreshAfterLogout = await request(app)
-      .post('/api/auth/refresh')
-      .send({ refreshToken });
+    const refreshAfterLogout = await request(app).post('/api/auth/refresh').send({ refreshToken });
 
     expect(refreshAfterLogout.status).toBe(401);
     expect(refreshAfterLogout.body.code).toBe('UNAUTHENTICATED');
