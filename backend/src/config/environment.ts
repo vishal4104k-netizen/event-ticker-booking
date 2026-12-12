@@ -29,7 +29,9 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
-  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20)
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  RAZORPAY_KEY_ID: z.string().default('rzp_test_local_key'),
+  RAZORPAY_KEY_SECRET: z.string().default('rzp_test_local_secret_change_in_prod')
 });
 
 export type Env = z.infer<typeof envSchema>;
