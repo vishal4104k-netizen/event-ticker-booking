@@ -187,9 +187,7 @@ describe('Event Management API (Integration)', () => {
       expect(foundRes.status).toBe(200);
       expect(foundRes.body.data.id).toBe(eventId);
 
-      const missingRes = await request(app).get(
-        '/api/events/00000000-0000-0000-0000-000000000000'
-      );
+      const missingRes = await request(app).get('/api/events/00000000-0000-0000-0000-000000000000');
       expect(missingRes.status).toBe(404);
       expect(missingRes.body.code).toBe('EVENT_NOT_FOUND');
     });
