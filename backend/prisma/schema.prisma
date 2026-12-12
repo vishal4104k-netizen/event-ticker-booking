@@ -10,6 +10,7 @@ datasource db {
 enum UserRole {
   USER
   ADMIN
+  SUPER_ADMIN
 }
 
 enum EventStatus {
@@ -40,6 +41,7 @@ model User {
   bookings      Booking[]
   refreshTokens RefreshToken[]
   idempotencyKeys IdempotencyKey[]
+  auditLogs     AuditLog[]
 
   @@map("users")
 }
@@ -121,4 +123,21 @@ model IdempotencyKey {
 
   @@unique([userId, operation, idempotencyKey])
   @@map("idempotency_keys")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(120)
+  targetType String   @map("target_type") @db.VarChar(80)
+  targetId   String?  @map("target_id") @db.VarChar(120)
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
