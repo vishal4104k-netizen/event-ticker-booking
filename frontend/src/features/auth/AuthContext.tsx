@@ -7,6 +7,7 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   setSession: (data: AuthResponseData) => void;
   logout: () => void;
 }
@@ -60,7 +61,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         token,
         isAuthenticated: Boolean(user && token),
-        isAdmin: user?.role === 'ADMIN',
+        isAdmin: user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN',
+        isSuperAdmin: user?.role === 'SUPER_ADMIN',
         setSession,
         logout
       }}

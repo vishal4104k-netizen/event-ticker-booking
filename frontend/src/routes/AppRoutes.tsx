@@ -7,6 +7,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { MyBookingsPage } from '../pages/MyBookingsPage';
 import { AdminDashboardPage } from '../pages/AdminDashboardPage';
+import { CheckoutPage } from '../pages/CheckoutPage';
+import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
 
 export function AppRoutes() {
   return (
@@ -21,6 +23,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <MyBookingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout/:bookingId"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bookings/:bookingId/confirmation"
+          element={
+            <ProtectedRoute>
+              <BookingConfirmationPage />
             </ProtectedRoute>
           }
         />

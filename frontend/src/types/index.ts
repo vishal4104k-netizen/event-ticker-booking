@@ -1,6 +1,9 @@
-export type UserRole = 'USER' | 'ADMIN';
+export type UserRole = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
 export type EventStatus = 'ACTIVE' | 'CANCELLED' | 'DELETED';
-export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED' | 'PAYMENT_FAILED';
+export type SeatCategory = 'VIP' | 'PREMIUM' | 'STANDARD';
+export type SeatStatus = 'AVAILABLE' | 'HELD' | 'BOOKED' | 'UNAVAILABLE';
+export type PaymentStatus = 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
 
 export interface User {
   id: string;
@@ -13,6 +16,7 @@ export interface User {
 export interface AuthResponseData {
   user: User;
   accessToken: string;
+  refreshToken?: string;
 }
 
 export interface EventItem {
@@ -27,6 +31,7 @@ export interface EventItem {
   ticketPrice: string;
   totalSeats: number;
   availableSeats: number;
+  imageUrl?: string | null;
   status: EventStatus;
   createdAt: string;
   updatedAt: string;
@@ -40,6 +45,47 @@ export interface PaginatedEvents {
     total: number;
     totalPages: number;
   };
+}
+
+export interface SeatItem {
+  id: string;
+  eventId: string;
+  rowLabel: string;
+  seatNumber: string;
+  category: SeatCategory;
+  price: string;
+  status: SeatStatus;
+  heldBy: string | null;
+  holdExpiresAt: string | null;
+  bookingId: string | null;
+}
+
+export interface TicketItem {
+  id: string;
+  ticketCode: string;
+  bookingId: string;
+  eventId: string;
+  seatId: string | null;
+  userId: string;
+  seatNumber: string | null;
+  category: string | null;
+  qrPayload: string;
+  issuedAt: string;
+}
+
+export interface PaymentItem {
+  id: string;
+  bookingId: string;
+  userId: string;
+  provider: string;
+  providerOrderId: string;
+  providerPaymentId: string | null;
+  amount: string;
+  currency: string;
+  status: PaymentStatus;
+  failureReason: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BookingItem {
@@ -57,6 +103,50 @@ export interface BookingItem {
 
 export interface BookingWithEvent extends BookingItem {
   event: EventItem;
+  seats?: SeatItem[];
+  tickets?: TicketItem[];
+  payments?: PaymentItem[];
+}
+
+export interface HoldSeatsResponse {
+  booking: BookingItem;
+  seats: SeatItem[];
+  holdToken: string;
+  holdExpiresAt: string;
+}
+
+export interface AdminDashboardStats {
+  totalEvents: number;
+  totalBookings: number;
+  confirmedBookings: number;
+  totalRevenue: string;
+  totalSeats: number;
+  availableSeats: number;
+  bookedSeats: number;
+}
+
+export interface AdminEventReport {
+  eventId: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  startsAt: string;
+  totalSeats: number;
+  availableSeats: number;
+  bookedSeats: number;
+  confirmedBookings: number;
+  revenue: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorId: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  metadata: unknown;
+  createdAt: string;
+  actor?: { id: string; name: string; email: string; role: UserRole } | null;
 }
 
 export interface ApiSuccessResponse<T> {

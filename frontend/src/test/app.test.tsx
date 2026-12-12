@@ -84,4 +84,27 @@ describe('EventPass Frontend Integration', () => {
 
     expect(await screen.findByText(/cancelled and seats restored/i)).toBeInTheDocument();
   });
+
+  it('displays interactive seat map and allows selecting an available seat and holding it for checkout', async () => {
+    localStorage.setItem(
+      'event_booking_auth',
+      JSON.stringify({
+        user: { id: 'u-1', name: 'Vishal', email: 'user@example.com', role: 'USER' },
+        token: 'mock-jwt-token'
+      })
+    );
+
+    const user = userEvent.setup();
+    renderAt('/events/11111111-1111-1111-1111-111111111111');
+
+    const seatA1 = await screen.findByRole('button', { name: /Seat A1 VIP AVAILABLE/i });
+    const seatA2 = screen.getByRole('button', { name: /Seat A2 VIP BOOKED/i });
+    expect(seatA2).toBeDisabled();
+
+    await user.click(seatA1);
+    await user.click(screen.getByRole('button', { name: /Continue to Booking/i }));
+
+    expect(await screen.findByText(/Checkout & Payment/i)).toBeInTheDocument();
+    expect(screen.getByText(/Time Remaining:/i)).toBeInTheDocument();
+  });
 });

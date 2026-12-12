@@ -170,6 +170,107 @@ export const handlers = [
         status: 'CANCELLED'
       }
     });
+  }),
+
+  http.get(`${BASE}/api/events/:id/seats`, ({ params }) => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Event seats retrieved successfully',
+      data: [
+        {
+          id: 'seat-a1',
+          eventId: params.id,
+          rowLabel: 'A',
+          seatNumber: 'A1',
+          category: 'VIP',
+          price: '2250.00',
+          status: 'AVAILABLE',
+          heldBy: null,
+          holdExpiresAt: null,
+          bookingId: null
+        },
+        {
+          id: 'seat-a2',
+          eventId: params.id,
+          rowLabel: 'A',
+          seatNumber: 'A2',
+          category: 'VIP',
+          price: '2250.00',
+          status: 'BOOKED',
+          heldBy: null,
+          holdExpiresAt: null,
+          bookingId: 'b-old'
+        }
+      ]
+    });
+  }),
+
+  http.post(`${BASE}/api/bookings/hold`, async ({ request }) => {
+    const body = (await request.json()) as { eventId: string; seatIds: string[] };
+    const holdExpiresAt = new Date(Date.now() + 300_000).toISOString();
+    return HttpResponse.json(
+      {
+        success: true,
+        message: 'Seats held for 5 minutes',
+        data: {
+          booking: {
+            id: '55555555-5555-5555-5555-555555555555',
+            bookingReference: 'BK-HOLD001',
+            userId: 'u-1',
+            eventId: body.eventId,
+            ticketQuantity: body.seatIds.length,
+            unitPriceAtBooking: '2250.00',
+            totalPrice: '2250.00',
+            status: 'PENDING',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          },
+          seats: [
+            {
+              id: 'seat-a1',
+              eventId: body.eventId,
+              rowLabel: 'A',
+              seatNumber: 'A1',
+              category: 'VIP',
+              price: '2250.00',
+              status: 'HELD',
+              heldBy: 'u-1',
+              holdExpiresAt,
+              bookingId: '55555555-5555-5555-5555-555555555555'
+            }
+          ],
+          holdToken: 'tok-1',
+          holdExpiresAt
+        }
+      },
+      { status: 201 }
+    );
+  }),
+
+  http.get(`${BASE}/api/bookings/:id`, ({ params }) => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Booking retrieved successfully',
+      data: {
+        ...mockBookings[0],
+        id: params.id,
+        status: 'PENDING',
+        seats: [
+          {
+            id: 'seat-a1',
+            eventId: mockEvents[0]!.id,
+            rowLabel: 'A',
+            seatNumber: 'A1',
+            category: 'VIP',
+            price: '2250.00',
+            status: 'HELD',
+            heldBy: 'u-1',
+            holdExpiresAt: new Date(Date.now() + 300_000).toISOString(),
+            bookingId: params.id
+          }
+        ]
+      }
+    });
   })
 ];
 

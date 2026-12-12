@@ -22,6 +22,10 @@ export function getMyBookings(token: string): Promise<BookingWithEvent[]> {
   return apiRequest<BookingWithEvent[]>('/api/bookings/me', {}, token);
 }
 
+export function getBookingById(bookingId: string, token: string): Promise<BookingWithEvent> {
+  return apiRequest<BookingWithEvent>(`/api/bookings/${bookingId}`, {}, token);
+}
+
 export function cancelBooking(bookingId: string, token: string): Promise<BookingItem> {
   return apiRequest<BookingItem>(
     `/api/bookings/${bookingId}/cancel`,

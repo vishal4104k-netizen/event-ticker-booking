@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, MapPin, XCircle } from 'lucide-react';
+import { Calendar, CreditCard, MapPin, Ticket, XCircle } from 'lucide-react';
 import { cancelBooking, getMyBookings } from '../api/bookings.api';
 import { ApiClientError } from '../api/client';
 import { useAuth } from '../features/auth/AuthContext';
 import { formatCurrency, formatDateTime } from '../utils/format';
 
+type BookingTab = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
+
 export function MyBookingsPage() {
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<BookingTab>('ALL');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -50,13 +53,45 @@ export function MyBookingsPage() {
     );
   }
 
+  const now = new Date();
+  const filteredBookings = (bookings ?? []).filter((b) => {
+    const eventStarts = new Date(b.event.startsAt);
+    if (activeTab === 'UPCOMING') {
+      return (b.status === 'CONFIRMED' || b.status === 'PENDING') && eventStarts > now;
+    }
+    if (activeTab === 'COMPLETED') {
+      return b.status === 'CONFIRMED' && eventStarts <= now;
+    }
+    if (activeTab === 'CANCELLED') {
+      return b.status === 'CANCELLED' || b.status === 'EXPIRED' || b.status === 'PAYMENT_FAILED';
+    }
+    return true;
+  });
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900">My Bookings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          View your ticket reservations and cancel before an event begins.
+          View your ticket reservations, download QR e-tickets, or cancel before an event begins.
         </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {(['ALL', 'UPCOMING', 'COMPLETED', 'CANCELLED'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              activeTab === tab
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
       {feedback && (
@@ -72,9 +107,9 @@ export function MyBookingsPage() {
         </div>
       )}
 
-      {!bookings || bookings.length === 0 ? (
+      {filteredBookings.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
-          <p className="text-base font-semibold text-slate-800">You have no bookings yet</p>
+          <p className="text-base font-semibold text-slate-800">No bookings in this category</p>
           <p className="text-sm text-slate-500">Browse upcoming events to reserve your seats.</p>
           <Link
             to="/"
@@ -85,10 +120,11 @@ export function MyBookingsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {bookings.map((booking) => {
-            const isCancelled = booking.status === 'CANCELLED';
-            const eventStarted = new Date(booking.event.startsAt) <= new Date();
-            const canCancel = !isCancelled && !eventStarted;
+          {filteredBookings.map((booking) => {
+            const isConfirmed = booking.status === 'CONFIRMED';
+            const isPending = booking.status === 'PENDING';
+            const eventStarted = new Date(booking.event.startsAt) <= now;
+            const canCancel = isConfirmed && !eventStarted;
 
             return (
               <article
@@ -102,9 +138,11 @@ export function MyBookingsPage() {
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        isCancelled
-                          ? 'bg-slate-100 text-slate-600'
-                          : 'bg-emerald-50 text-emerald-700'
+                        isConfirmed
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : isPending
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {booking.status}
@@ -127,30 +165,57 @@ export function MyBookingsPage() {
                       {booking.event.venue}
                     </span>
                   </div>
+
+                  {booking.seats && booking.seats.length > 0 && (
+                    <p className="text-xs text-slate-500">
+                      Seats: {booking.seats.map((s) => s.seatNumber).join(', ')}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col items-start gap-3 sm:items-end">
                   <div className="text-left sm:text-right">
                     <p className="text-xs text-slate-500">
-                      {booking.ticketQuantity} ticket{booking.ticketQuantity > 1 ? 's' : ''} ×{' '}
-                      {formatCurrency(booking.unitPriceAtBooking)}
+                      {booking.ticketQuantity} ticket{booking.ticketQuantity > 1 ? 's' : ''}
                     </p>
                     <p className="text-lg font-bold text-slate-900">
                       {formatCurrency(booking.totalPrice)}
                     </p>
                   </div>
 
-                  {canCancel && (
-                    <button
-                      type="button"
-                      disabled={cancelMutation.isPending}
-                      onClick={() => cancelMutation.mutate(booking.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
-                    >
-                      <XCircle className="h-4 w-4" />
-                      Cancel Booking
-                    </button>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {isPending && (
+                      <Link
+                        to={`/checkout/${booking.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        Complete Payment
+                      </Link>
+                    )}
+
+                    {isConfirmed && (
+                      <Link
+                        to={`/bookings/${booking.id}/confirmation`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <Ticket className="h-4 w-4" />
+                        View / Download Ticket
+                      </Link>
+                    )}
+
+                    {canCancel && (
+                      <button
+                        type="button"
+                        disabled={cancelMutation.isPending}
+                        onClick={() => cancelMutation.mutate(booking.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                      >
+                        <XCircle className="h-4 w-4" />
+                        Cancel Booking
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             );
