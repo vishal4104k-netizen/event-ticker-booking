@@ -1,8 +1,10 @@
 import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/environment';
 import { prisma } from './config/database';
+import { openApiSpec } from './config/swagger';
 import { cacheService } from './shared/cache/cacheService';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
@@ -28,6 +30,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(requestLogger);
+
+  app.get('/api-docs.json', (_req: Request, res: Response) => {
+    res.status(200).json(openApiSpec);
+  });
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   if (shouldRateLimit) {
     app.use(apiLimiter);
@@ -55,6 +62,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
       }
     });
   });
+
+  app.get('/api-docs.json', (_req: Request, res: Response) => {
+    res.status(200).json(openApiSpec);
+  });
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   if (shouldRateLimit) {
     app.use('/api/auth', authLimiter, createAuthRouter());
