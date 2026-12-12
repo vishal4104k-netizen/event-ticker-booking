@@ -200,11 +200,36 @@ export class BookingsService {
   async listUserBookings(userId: string): Promise<BookingWithEventDto[]> {
     const bookings = await prisma.booking.findMany({
       where: { userId },
-      include: { event: true },
+      include: { event: true, seats: true, tickets: true, payments: true },
       orderBy: { createdAt: 'desc' }
     });
 
-    return bookings.map(toBookingWithEventDto);
+    return bookings.map((b) => ({
+      ...toBookingWithEventDto(b),
+      seats: b.seats,
+      tickets: b.tickets,
+      payments: b.payments
+    }));
+  }
+
+  async getBookingById(userId: string, role: string, bookingId: string) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: true, seats: true, tickets: true, payments: true }
+    });
+    if (!booking) {
+      throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+    }
+    if (booking.userId !== userId && role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
+      throw new AppError('You are not authorized to view this booking', 403, 'FORBIDDEN');
+    }
+
+    return {
+      ...toBookingWithEventDto(booking),
+      seats: booking.seats,
+      tickets: booking.tickets,
+      payments: booking.payments
+    };
   }
 
   async cancelBooking(userId: string, bookingId: string): Promise<BookingDto> {
@@ -249,6 +274,17 @@ export class BookingsService {
           'EVENT_ALREADY_STARTED'
         );
       }
+
+      await tx.seat.updateMany({
+        where: { bookingId: booking.id, status: 'BOOKED' },
+        data: {
+          status: 'AVAILABLE',
+          heldBy: null,
+          holdToken: null,
+          holdExpiresAt: null,
+          bookingId: null
+        }
+      });
 
       await tx.event.update({
         where: { id: booking.eventId },

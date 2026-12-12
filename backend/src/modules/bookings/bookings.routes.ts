@@ -12,6 +12,7 @@ export function createBookingsRouter(): Router {
   const seatsController = new SeatsController();
 
   router.get('/me', authenticate, controller.listMyBookings);
+  router.get('/:id', authenticate, validateParams(bookingIdParamSchema), controller.getById);
   router.post('/hold', authenticate, validateBody(holdSeatsSchema), seatsController.hold);
   router.post('/release', authenticate, validateBody(releaseSeatsSchema), seatsController.release);
   router.post('/:id/cancel', authenticate, validateParams(bookingIdParamSchema), controller.cancel);

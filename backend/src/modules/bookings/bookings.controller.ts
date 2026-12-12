@@ -46,6 +46,26 @@ export class BookingsController {
     }
   };
 
+  getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
+      }
+      const booking = await this.bookingsService.getBookingById(
+        req.user.userId,
+        req.user.role,
+        req.params.id as string
+      );
+      res.status(200).json({
+        success: true,
+        message: 'Booking retrieved successfully',
+        data: booking
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   cancel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) {
