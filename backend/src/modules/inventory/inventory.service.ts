@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { AppError } from '../../shared/errors/AppError';
+import { cacheService } from '../../shared/cache/cacheService';
 import { EventDto, toEventDto } from '../events/events.service';
 
 export class InventoryService {
@@ -28,6 +29,7 @@ export class InventoryService {
       return event;
     });
 
+    await cacheService.invalidateEventCaches(eventId);
     return toEventDto(updated);
   }
 }

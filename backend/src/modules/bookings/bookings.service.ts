@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { Booking, BookingStatus, Event, Prisma } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../shared/errors/AppError';
+import { cacheService } from '../../shared/cache/cacheService';
 import { EventDto, toEventDto } from '../events/events.service';
 
 export interface BookingDto {
@@ -77,7 +78,7 @@ export class BookingsService {
     const requestHash = idempotencyKey ? hashBookingRequest(eventId, tickets) : undefined;
 
     try {
-      return await prisma.$transaction(async (tx) => {
+      const bookingDto = await prisma.$transaction(async (tx) => {
         if (idempotencyKey && requestHash) {
           const existingKey = await tx.idempotencyKey.findUnique({
             where: {
@@ -166,6 +167,9 @@ export class BookingsService {
 
         return bookingDto;
       });
+
+      await cacheService.invalidateEventCaches(eventId);
+      return bookingDto;
     } catch (error) {
       if (idempotencyKey && requestHash && isUniqueConstraintError(error)) {
         const existingKey = await prisma.idempotencyKey.findUnique({
@@ -256,6 +260,7 @@ export class BookingsService {
       return booking;
     });
 
+    await cacheService.invalidateEventCaches(cancelled.eventId);
     return toBookingDto(cancelled);
   }
 }

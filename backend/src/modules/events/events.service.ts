@@ -1,5 +1,10 @@
 import { Event, EventStatus, Prisma } from '@prisma/client';
 import { AppError } from '../../shared/errors/AppError';
+import {
+  CACHE_KEYS,
+  cacheService,
+  DEFAULT_CACHE_TTL_SECONDS
+} from '../../shared/cache/cacheService';
 import { EventsRepository } from './events.repository';
 import { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.validation';
 
@@ -81,12 +86,20 @@ export class EventsService {
       status: 'ACTIVE'
     });
 
+    await cacheService.invalidateEventCaches(created.id);
     return toEventDto(created);
   }
 
   async listUpcomingEvents(): Promise<EventDto[]> {
+    const cached = await cacheService.getJson<EventDto[]>(CACHE_KEYS.upcomingEvents);
+    if (cached) {
+      return cached;
+    }
+
     const events = await this.eventsRepository.findUpcoming();
-    return events.map(toEventDto);
+    const dtos = events.map(toEventDto);
+    await cacheService.setJson(CACHE_KEYS.upcomingEvents, dtos, DEFAULT_CACHE_TTL_SECONDS);
+    return dtos;
   }
 
   async searchEvents(query: SearchEventsQuery): Promise<SearchEventsResult> {
@@ -152,11 +165,19 @@ export class EventsService {
   }
 
   async getEventById(id: string): Promise<EventDto> {
+    const cacheKey = CACHE_KEYS.eventDetail(id);
+    const cached = await cacheService.getJson<EventDto>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const event = await this.eventsRepository.findById(id);
     if (!event || event.status === 'DELETED') {
       throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
     }
-    return toEventDto(event);
+    const dto = toEventDto(event);
+    await cacheService.setJson(cacheKey, dto, DEFAULT_CACHE_TTL_SECONDS);
+    return dto;
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
@@ -210,6 +231,7 @@ export class EventsService {
       ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {})
     });
 
+    await cacheService.invalidateEventCaches(id);
     return toEventDto(updated);
   }
 
@@ -222,10 +244,12 @@ export class EventsService {
     const bookingCount = await this.eventsRepository.countBookings(id);
     if (bookingCount > 0) {
       await this.eventsRepository.softDelete(id);
+      await cacheService.invalidateEventCaches(id);
       return { deleted: true, softDeleted: true };
     }
 
     await this.eventsRepository.hardDelete(id);
+    await cacheService.invalidateEventCaches(id);
     return { deleted: true, softDeleted: false };
   }
 }

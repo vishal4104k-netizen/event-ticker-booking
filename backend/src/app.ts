@@ -2,6 +2,8 @@ import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/environment';
+import { prisma } from './config/database';
+import { cacheService } from './shared/cache/cacheService';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter';
@@ -31,12 +33,24 @@ export function createApp(options: CreateAppOptions = {}): Express {
     app.use(apiLimiter);
   }
 
-  app.get('/health', (_req: Request, res: Response) => {
-    res.status(200).json({
-      success: true,
-      message: 'Service is healthy',
+  app.get('/health', async (_req: Request, res: Response) => {
+    let database: 'up' | 'down' = 'up';
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch {
+      database = 'down';
+    }
+
+    const redis = await cacheService.ping();
+    const healthy = database === 'up';
+
+    res.status(healthy ? 200 : 503).json({
+      success: healthy,
+      message: healthy ? 'Service is healthy' : 'Service is degraded',
       data: {
-        status: 'ok',
+        status: healthy ? 'ok' : 'degraded',
+        database,
+        redis,
         timestamp: new Date().toISOString()
       }
     });
