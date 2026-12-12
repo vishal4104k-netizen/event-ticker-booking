@@ -199,11 +199,13 @@ describe('Booking API & Concurrency (Integration)', () => {
 
     const tokens: string[] = [];
     for (let i = 0; i < 10; i++) {
-      const reg = await request(app).post('/api/auth/register').send({
-        name: `Concurrent User ${i}`,
-        email: `concurrent${i}@example.com`,
-        password: 'UserPassword123'
-      });
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: `Concurrent User ${i}`,
+          email: `concurrent${i}@example.com`,
+          password: 'UserPassword123'
+        });
       tokens.push(reg.body.data.accessToken as string);
     }
 

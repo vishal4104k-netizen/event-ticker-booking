@@ -5,6 +5,8 @@ import { validateBody, validateParams, validateQuery } from '../../middleware/va
 import { EventsController } from './events.controller';
 import { InventoryController } from '../inventory/inventory.controller';
 import { addSeatsSchema } from '../inventory/inventory.validation';
+import { BookingsController } from '../bookings/bookings.controller';
+import { bookTicketsSchema } from '../bookings/bookings.validation';
 import {
   createEventSchema,
   eventIdParamSchema,
@@ -16,6 +18,7 @@ export function createEventsRouter(): Router {
   const router = Router();
   const controller = new EventsController();
   const inventoryController = new InventoryController();
+  const bookingsController = new BookingsController();
 
   router.get('/', controller.listUpcoming);
   router.get('/search', validateQuery(searchEventsQuerySchema), controller.search);
@@ -50,6 +53,13 @@ export function createEventsRouter(): Router {
     validateParams(eventIdParamSchema),
     validateBody(addSeatsSchema),
     inventoryController.addSeats
+  );
+  router.post(
+    '/:id/book',
+    authenticate,
+    validateParams(eventIdParamSchema),
+    validateBody(bookTicketsSchema),
+    bookingsController.book
   );
 
   return router;
