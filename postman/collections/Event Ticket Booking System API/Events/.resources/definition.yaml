@@ -1,0 +1,4 @@
+$kind: collection
+name: Events
+description: Event listing, search/filtering, and Admin CRUD operations.
+order: 3000

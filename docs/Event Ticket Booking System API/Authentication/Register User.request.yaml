@@ -1,0 +1,25 @@
+$kind: http-request
+description: Registers a new regular USER account and saves accessToken.
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Vishal",
+      "email": "user@example.com",
+      "password": "StrongPassword123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+        const json = pm.response.json();
+        if (json.data && json.data.accessToken) {
+          pm.collectionVariables.set('accessToken', json.data.accessToken);
+        }
+      }
+    language: text/javascript
+order: 1000

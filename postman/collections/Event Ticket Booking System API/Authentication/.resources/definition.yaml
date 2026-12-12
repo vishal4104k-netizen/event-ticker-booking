@@ -1,0 +1,4 @@
+$kind: collection
+name: Authentication
+description: User registration and JWT login endpoints.
+order: 2000

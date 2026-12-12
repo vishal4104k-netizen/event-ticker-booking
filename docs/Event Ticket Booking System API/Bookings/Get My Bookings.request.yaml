@@ -1,0 +1,17 @@
+$kind: http-request
+description: Lists all bookings for the authenticated user.
+url: "{{baseUrl}}/api/bookings/me"
+method: GET
+headers:
+  Authorization: Bearer {{accessToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+        const json = pm.response.json();
+        if (Array.isArray(json.data) && json.data.length > 0 && !pm.collectionVariables.get('bookingId')) {
+          pm.collectionVariables.set('bookingId', json.data[0].id);
+        }
+      }
+    language: text/javascript
+order: 2000

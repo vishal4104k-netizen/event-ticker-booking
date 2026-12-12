@@ -1,0 +1,3 @@
+$kind: collection
+description: Ticket booking (with Idempotency-Key), user booking history, and cancellation.
+order: 5000

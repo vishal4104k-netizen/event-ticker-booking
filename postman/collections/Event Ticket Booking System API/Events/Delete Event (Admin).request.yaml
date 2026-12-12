@@ -1,0 +1,9 @@
+$kind: http-request
+name: Delete Event (Admin)
+description: Deletes an event (hard-deletes if no bookings exist; soft-archives if bookings exist).
+method: DELETE
+url: '{{baseUrl}}/api/events/{{eventId}}'
+headers:
+- key: Authorization
+  value: Bearer {{adminToken}}
+order: 6000

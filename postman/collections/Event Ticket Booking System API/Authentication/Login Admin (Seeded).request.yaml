@@ -1,0 +1,26 @@
+$kind: http-request
+name: Login Admin (Seeded)
+description: Logs in as the seeded ADMIN account and stores adminToken.
+method: POST
+url: '{{baseUrl}}/api/auth/login'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@eventbooking.local",
+      "password": "AdminPassword123"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    if (pm.response.code === 200) {
+      const json = pm.response.json();
+      if (json.data && json.data.accessToken) {
+        pm.collectionVariables.set('adminToken', json.data.accessToken);
+      }
+    }
+order: 3000

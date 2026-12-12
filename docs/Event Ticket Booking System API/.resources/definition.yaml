@@ -1,0 +1,9 @@
+$kind: collection
+description: Complete Postman Collection (v2.1) for the Modular Monolith Event Ticket Booking System backend. Includes Health/Docs, Authentication, Event Management, Search & Filtering, Inventory Management, Transactional Booking (with Idempotency-Key), and Booking Cancellation.
+variables:
+  baseUrl: http://localhost:4000
+  accessToken: ""
+  adminToken: ""
+  eventId: ""
+  bookingId: ""
+  idempotencyKey: booking-req-001

@@ -1,0 +1,30 @@
+$kind: http-request
+name: Book Tickets
+description: Books tickets atomically in PostgreSQL and saves bookingId.
+method: POST
+url: '{{baseUrl}}/api/events/{{eventId}}/book'
+headers:
+- key: Content-Type
+  value: application/json
+- key: Authorization
+  value: Bearer {{accessToken}}
+- key: Idempotency-Key
+  value: '{{idempotencyKey}}'
+  description: Optional client-generated idempotency key to prevent duplicate bookings on retry.
+body:
+  type: json
+  content: |-
+    {
+      "tickets": 2
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    if (pm.response.code === 201) {
+      const json = pm.response.json();
+      if (json.data && json.data.id) {
+        pm.collectionVariables.set('bookingId', json.data.id);
+      }
+    }
+order: 1000

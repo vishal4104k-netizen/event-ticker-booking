@@ -1,0 +1,4 @@
+$kind: collection
+name: Health & Docs
+description: Service health monitoring and OpenAPI / Swagger endpoints.
+order: 1000

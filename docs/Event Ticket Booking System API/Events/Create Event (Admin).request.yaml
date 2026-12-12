@@ -1,0 +1,32 @@
+$kind: http-request
+description: Creates a new event (Admin only) and saves eventId.
+url: "{{baseUrl}}/api/events"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: text
+  content: |-
+    {
+      "eventCode": "CONCERT-001",
+      "name": "Live Music Concert",
+      "description": "A live music event",
+      "venue": "Ahmedabad Arena",
+      "category": "concert",
+      "startsAt": "2027-03-20T18:00:00.000Z",
+      "endsAt": "2027-03-20T22:00:00.000Z",
+      "ticketPrice": "1500.00",
+      "totalSeats": 500
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+        const json = pm.response.json();
+        if (json.data && json.data.id) {
+          pm.collectionVariables.set('eventId', json.data.id);
+        }
+      }
+    language: text/javascript
+order: 4000

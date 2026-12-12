@@ -1,0 +1,15 @@
+$kind: http-request
+description: Updates an existing event (Admin only).
+url: "{{baseUrl}}/api/events/{{eventId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "Live Music Concert - Special Edition",
+      "ticketPrice": "1750.00"
+    }
+order: 5000

@@ -1,0 +1,7 @@
+$kind: http-request
+description: Cancels the authenticated user's booking before event start and restores seat inventory.
+url: "{{baseUrl}}/api/bookings/{{bookingId}}/cancel"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+order: 3000

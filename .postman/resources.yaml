@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: 83061206-6877-4e4c-8bae-5e7191aeeab7
+
+localResources:
+  collections:
+    - ../docs/Event Ticket Booking System API
+  environments:
+    - ../docs/postman_environment.json

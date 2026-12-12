@@ -1,0 +1,5 @@
+$kind: http-request
+description: Retrieves details for a single event by UUID.
+url: "{{baseUrl}}/api/events/{{eventId}}"
+method: GET
+order: 3000

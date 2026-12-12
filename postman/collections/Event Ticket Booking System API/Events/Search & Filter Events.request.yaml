@@ -1,0 +1,35 @@
+$kind: http-request
+name: Search & Filter Events
+description: Searches upcoming events with query, category, date range, price range, pagination, and sorting.
+method: GET
+url: '{{baseUrl}}/api/events/search?q=concert&category=concert&minPrice=500&maxPrice=3000&page=1&limit=10&sortBy=startsAt&sortOrder=asc'
+queryParams:
+- key: q
+  value: concert
+- key: name
+  value: ''
+  disabled: true
+- key: venue
+  value: ''
+  disabled: true
+- key: category
+  value: concert
+- key: startDate
+  value: '2027-01-01T00:00:00.000Z'
+  disabled: true
+- key: endDate
+  value: '2027-12-31T23:59:59.000Z'
+  disabled: true
+- key: minPrice
+  value: '500'
+- key: maxPrice
+  value: '3000'
+- key: page
+  value: '1'
+- key: limit
+  value: '10'
+- key: sortBy
+  value: startsAt
+- key: sortOrder
+  value: asc
+order: 2000

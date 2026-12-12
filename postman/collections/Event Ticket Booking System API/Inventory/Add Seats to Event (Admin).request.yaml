@@ -1,0 +1,17 @@
+$kind: http-request
+name: Add Seats to Event (Admin)
+description: Atomically adds seats to totalSeats and availableSeats (Admin only).
+method: POST
+url: '{{baseUrl}}/api/events/{{eventId}}/add-seats'
+headers:
+- key: Content-Type
+  value: application/json
+- key: Authorization
+  value: Bearer {{adminToken}}
+body:
+  type: json
+  content: |-
+    {
+      "seats": 50
+    }
+order: 1000

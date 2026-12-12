@@ -1,0 +1,26 @@
+$kind: http-request
+name: Login User
+description: Logs in as a regular user and stores accessToken.
+method: POST
+url: '{{baseUrl}}/api/auth/login'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "user@example.com",
+      "password": "StrongPassword123"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    if (pm.response.code === 200) {
+      const json = pm.response.json();
+      if (json.data && json.data.accessToken) {
+        pm.collectionVariables.set('accessToken', json.data.accessToken);
+      }
+    }
+order: 2000

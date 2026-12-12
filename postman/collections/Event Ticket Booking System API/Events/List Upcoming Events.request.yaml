@@ -1,0 +1,16 @@
+$kind: http-request
+name: List Upcoming Events
+description: Lists all upcoming ACTIVE events.
+method: GET
+url: '{{baseUrl}}/api/events'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    if (pm.response.code === 200) {
+      const json = pm.response.json();
+      if (Array.isArray(json.data) && json.data.length > 0 && !pm.collectionVariables.get('eventId')) {
+        pm.collectionVariables.set('eventId', json.data[0].id);
+      }
+    }
+order: 1000

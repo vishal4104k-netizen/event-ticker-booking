@@ -1,0 +1,5 @@
+$kind: http-request
+description: Checks service, PostgreSQL, and Redis health status.
+url: "{{baseUrl}}/health"
+method: GET
+order: 1000

@@ -1,0 +1,26 @@
+name: Event Ticket Booking - Local
+values:
+- key: baseUrl
+  value: http://localhost:4000
+  type: default
+  enabled: true
+- key: accessToken
+  value: ''
+  type: secret
+  enabled: true
+- key: adminToken
+  value: ''
+  type: secret
+  enabled: true
+- key: eventId
+  value: ''
+  type: default
+  enabled: true
+- key: bookingId
+  value: ''
+  type: default
+  enabled: true
+- key: idempotencyKey
+  value: booking-req-001
+  type: default
+  enabled: true

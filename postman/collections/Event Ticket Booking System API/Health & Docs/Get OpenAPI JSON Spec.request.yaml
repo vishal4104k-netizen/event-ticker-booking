@@ -1,0 +1,6 @@
+$kind: http-request
+name: Get OpenAPI JSON Spec
+description: Returns the OpenAPI 3.0.3 JSON specification.
+method: GET
+url: '{{baseUrl}}/api-docs.json'
+order: 2000
