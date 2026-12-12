@@ -4,6 +4,7 @@ import { prisma } from '../../config/database';
 import { env } from '../../config/environment';
 import { AppError } from '../../shared/errors/AppError';
 import { cacheService } from '../../shared/cache/cacheService';
+import { emitSeatUpdate } from '../../sockets/seatSocket';
 import { BookingDto, toBookingDto } from '../bookings/bookings.service';
 import { VerifyPaymentInput } from './payments.validation';
 
@@ -312,6 +313,10 @@ export class PaymentsService {
     }
 
     await cacheService.invalidateEventCaches(result.booking.eventId);
+    emitSeatUpdate(result.booking.eventId, {
+      action: 'seat:booked',
+      bookingId: result.booking.id
+    });
 
     return {
       booking: toBookingDto(result.booking),

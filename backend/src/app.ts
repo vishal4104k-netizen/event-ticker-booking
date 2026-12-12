@@ -13,6 +13,7 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { createEventsRouter } from './modules/events/events.routes';
 import { createBookingsRouter } from './modules/bookings/bookings.routes';
 import { createPaymentsRouter } from './modules/payments/payments.routes';
+import { createAdminRouter } from './modules/admin/admin.routes';
 
 export interface CreateAppOptions {
   enableRateLimit?: boolean;
@@ -77,6 +78,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use('/api/events', createEventsRouter());
   app.use('/api/bookings', createBookingsRouter());
   app.use('/api/payments', createPaymentsRouter());
+  app.use('/api/admin', createAdminRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

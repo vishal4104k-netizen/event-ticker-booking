@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { Prisma, Seat, SeatCategory, SeatStatus } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../shared/errors/AppError';
+import { emitSeatUpdate } from '../../sockets/seatSocket';
 import { BookingDto, generateBookingReference, toBookingDto } from '../bookings/bookings.service';
 import { ConfigureSeatsInput } from './seats.validation';
 
@@ -224,7 +225,7 @@ export class SeatsService {
 
     await releaseExpiredSeatHolds(eventId);
 
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const event = await tx.event.findUnique({ where: { id: eventId } });
       if (!event || event.status === 'DELETED') {
         throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
@@ -299,10 +300,18 @@ export class SeatsService {
         holdExpiresAt
       };
     });
+
+    emitSeatUpdate(eventId, {
+      action: 'seat:held',
+      seatIds: uniqueSeatIds,
+      bookingId: result.booking.id
+    });
+
+    return result;
   }
 
   async releaseSeats(userId: string, bookingId: string): Promise<{ released: boolean }> {
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const booking = await tx.booking.findUnique({ where: { id: bookingId } });
       if (!booking) {
         throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
@@ -330,7 +339,10 @@ export class SeatsService {
         data: { status: 'CANCELLED' }
       });
 
-      return { released: true };
+      return { released: true, eventId: booking.eventId };
     });
+
+    emitSeatUpdate(result.eventId, { action: 'seat:released', bookingId });
+    return { released: true };
   }
 }
