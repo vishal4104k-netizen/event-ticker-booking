@@ -20,6 +20,25 @@ export class EventsRepository {
     });
   }
 
+  async searchUpcoming(params: {
+    where: Prisma.EventWhereInput;
+    orderBy: Prisma.EventOrderByWithRelationInput;
+    skip: number;
+    take: number;
+  }): Promise<{ items: Event[]; total: number }> {
+    const [items, total] = await prisma.$transaction([
+      prisma.event.findMany({
+        where: params.where,
+        orderBy: params.orderBy,
+        skip: params.skip,
+        take: params.take
+      }),
+      prisma.event.count({ where: params.where })
+    ]);
+
+    return { items, total };
+  }
+
   async create(data: Prisma.EventCreateInput): Promise<Event> {
     return prisma.event.create({ data });
   }

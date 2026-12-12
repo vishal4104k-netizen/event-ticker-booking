@@ -1,7 +1,7 @@
 import { Event, EventStatus, Prisma } from '@prisma/client';
 import { AppError } from '../../shared/errors/AppError';
 import { EventsRepository } from './events.repository';
-import { CreateEventInput, UpdateEventInput } from './events.validation';
+import { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.validation';
 
 export interface EventDto {
   id: string;
@@ -23,6 +23,16 @@ export interface EventDto {
 export interface DeleteEventResult {
   deleted: boolean;
   softDeleted: boolean;
+}
+
+export interface SearchEventsResult {
+  items: EventDto[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 function toEventDto(event: Event): EventDto {
@@ -77,6 +87,68 @@ export class EventsService {
   async listUpcomingEvents(): Promise<EventDto[]> {
     const events = await this.eventsRepository.findUpcoming();
     return events.map(toEventDto);
+  }
+
+  async searchEvents(query: SearchEventsQuery): Promise<SearchEventsResult> {
+    const now = new Date();
+    const startsAtFilter: Prisma.DateTimeFilter = { gt: now };
+    if (query.startDate) {
+      const start = new Date(query.startDate);
+      startsAtFilter.gte = start > now ? start : now;
+    }
+    if (query.endDate) {
+      startsAtFilter.lte = new Date(query.endDate);
+    }
+
+    const ticketPriceFilter: Prisma.DecimalFilter = {};
+    if (query.minPrice !== undefined) {
+      ticketPriceFilter.gte = new Prisma.Decimal(query.minPrice);
+    }
+    if (query.maxPrice !== undefined) {
+      ticketPriceFilter.lte = new Prisma.Decimal(query.maxPrice);
+    }
+
+    const where: Prisma.EventWhereInput = {
+      status: 'ACTIVE',
+      startsAt: startsAtFilter,
+      ...(query.q
+        ? {
+            OR: [
+              { name: { contains: query.q, mode: 'insensitive' } },
+              { venue: { contains: query.q, mode: 'insensitive' } },
+              { category: { contains: query.q, mode: 'insensitive' } }
+            ]
+          }
+        : {}),
+      ...(query.name ? { name: { contains: query.name, mode: 'insensitive' } } : {}),
+      ...(query.venue ? { venue: { contains: query.venue, mode: 'insensitive' } } : {}),
+      ...(query.category ? { category: { equals: query.category, mode: 'insensitive' } } : {}),
+      ...(query.minPrice !== undefined || query.maxPrice !== undefined
+        ? { ticketPrice: ticketPriceFilter }
+        : {})
+    };
+
+    const skip = (query.page - 1) * query.limit;
+    const orderBy: Prisma.EventOrderByWithRelationInput = {
+      [query.sortBy]: query.sortOrder
+    };
+
+    const { items, total } = await this.eventsRepository.searchUpcoming({
+      where,
+      orderBy,
+      skip,
+      take: query.limit
+    });
+
+    return {
+      items: items.map(toEventDto),
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit)
+      }
+    };
   }
 
   async getEventById(id: string): Promise<EventDto> {

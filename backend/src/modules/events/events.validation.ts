@@ -55,5 +55,64 @@ export const updateEventSchema = z
     }
   );
 
+export const searchEventsQuerySchema = z
+  .object({
+    q: z.string().trim().min(1).max(200).optional(),
+    name: z.string().trim().min(1).max(200).optional(),
+    venue: z.string().trim().min(1).max(200).optional(),
+    category: z.string().trim().min(1).max(100).optional(),
+    startDate: z
+      .string()
+      .datetime({ message: 'startDate must be a valid ISO-8601 datetime' })
+      .optional(),
+    endDate: z
+      .string()
+      .datetime({ message: 'endDate must be a valid ISO-8601 datetime' })
+      .optional(),
+    minPrice: z
+      .union([z.string(), z.number()])
+      .transform((val) => String(val).trim())
+      .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) >= 0, {
+        message: 'minPrice must be a non-negative decimal'
+      })
+      .optional(),
+    maxPrice: z
+      .union([z.string(), z.number()])
+      .transform((val) => String(val).trim())
+      .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) >= 0, {
+        message: 'maxPrice must be a non-negative decimal'
+      })
+      .optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    sortBy: z.enum(['startsAt', 'ticketPrice', 'name', 'createdAt']).default('startsAt'),
+    sortOrder: z.enum(['asc', 'desc']).default('asc')
+  })
+  .refine(
+    (data) => {
+      if (data.startDate && data.endDate) {
+        return new Date(data.endDate) >= new Date(data.startDate);
+      }
+      return true;
+    },
+    {
+      message: 'endDate must be on or after startDate',
+      path: ['endDate']
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.minPrice !== undefined && data.maxPrice !== undefined) {
+        return Number(data.maxPrice) >= Number(data.minPrice);
+      }
+      return true;
+    },
+    {
+      message: 'maxPrice must be greater than or equal to minPrice',
+      path: ['maxPrice']
+    }
+  );
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
