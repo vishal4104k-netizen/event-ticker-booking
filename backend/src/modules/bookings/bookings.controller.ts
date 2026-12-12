@@ -12,10 +12,12 @@ export class BookingsController {
         throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
       }
       const { tickets } = req.body as BookTicketsInput;
+      const idempotencyKey = req.header('Idempotency-Key')?.trim() || undefined;
       const booking = await this.bookingsService.bookTickets(
         req.user.userId,
         req.params.id as string,
-        tickets
+        tickets,
+        idempotencyKey
       );
 
       res.status(201).json({

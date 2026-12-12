@@ -51,60 +51,146 @@ export function toBookingWithEventDto(booking: Booking & { event: Event }): Book
   };
 }
 
+const BOOKING_OPERATION = 'CREATE_BOOKING';
+
+function hashBookingRequest(eventId: string, tickets: number): string {
+  return crypto.createHash('sha256').update(JSON.stringify({ eventId, tickets })).digest('hex');
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  );
+}
+
 export class BookingsService {
-  async bookTickets(userId: string, eventId: string, tickets: number): Promise<BookingDto> {
+  async bookTickets(
+    userId: string,
+    eventId: string,
+    tickets: number,
+    idempotencyKey?: string
+  ): Promise<BookingDto> {
     const now = new Date();
+    const requestHash = idempotencyKey ? hashBookingRequest(eventId, tickets) : undefined;
 
-    const booking = await prisma.$transaction(async (tx) => {
-      const updated = await tx.event.updateMany({
-        where: {
-          id: eventId,
-          status: 'ACTIVE',
-          startsAt: { gt: now },
-          availableSeats: { gte: tickets }
-        },
-        data: {
-          availableSeats: { decrement: tickets }
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (idempotencyKey && requestHash) {
+          const existingKey = await tx.idempotencyKey.findUnique({
+            where: {
+              userId_operation_idempotencyKey: {
+                userId,
+                operation: BOOKING_OPERATION,
+                idempotencyKey
+              }
+            }
+          });
+
+          if (existingKey) {
+            if (existingKey.requestHash !== requestHash) {
+              throw new AppError(
+                'Idempotency-Key was already used with a different request',
+                409,
+                'IDEMPOTENCY_KEY_CONFLICT'
+              );
+            }
+            return existingKey.responseBody as unknown as BookingDto;
+          }
         }
-      });
 
-      if (updated.count === 0) {
+        const updated = await tx.event.updateMany({
+          where: {
+            id: eventId,
+            status: 'ACTIVE',
+            startsAt: { gt: now },
+            availableSeats: { gte: tickets }
+          },
+          data: {
+            availableSeats: { decrement: tickets }
+          }
+        });
+
+        if (updated.count === 0) {
+          const event = await tx.event.findUnique({ where: { id: eventId } });
+          if (!event || event.status === 'DELETED') {
+            throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+          }
+          if (event.status !== 'ACTIVE' || event.startsAt <= now) {
+            throw new AppError(
+              'Past or inactive events cannot be booked',
+              409,
+              'PAST_EVENT_BOOKING_NOT_ALLOWED'
+            );
+          }
+          throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_INVENTORY');
+        }
+
         const event = await tx.event.findUnique({ where: { id: eventId } });
-        if (!event || event.status === 'DELETED') {
+        if (!event) {
           throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
         }
-        if (event.status !== 'ACTIVE' || event.startsAt <= now) {
-          throw new AppError(
-            'Past or inactive events cannot be booked',
-            409,
-            'PAST_EVENT_BOOKING_NOT_ALLOWED'
-          );
+
+        const unitPrice = event.ticketPrice;
+        const totalPrice = calculateBookingTotal(unitPrice, tickets);
+
+        const booking = await tx.booking.create({
+          data: {
+            bookingReference: generateBookingReference(),
+            userId,
+            eventId,
+            ticketQuantity: tickets,
+            unitPriceAtBooking: unitPrice,
+            totalPrice,
+            status: 'CONFIRMED'
+          }
+        });
+
+        const bookingDto = toBookingDto(booking);
+
+        if (idempotencyKey && requestHash) {
+          await tx.idempotencyKey.create({
+            data: {
+              userId,
+              operation: BOOKING_OPERATION,
+              idempotencyKey,
+              requestHash,
+              status: 'COMPLETED',
+              responseStatus: 201,
+              responseBody: JSON.parse(JSON.stringify(bookingDto)) as Prisma.InputJsonValue
+            }
+          });
         }
-        throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_INVENTORY');
-      }
 
-      const event = await tx.event.findUnique({ where: { id: eventId } });
-      if (!event) {
-        throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
-      }
-
-      const unitPrice = event.ticketPrice;
-      const totalPrice = calculateBookingTotal(unitPrice, tickets);
-
-      return tx.booking.create({
-        data: {
-          bookingReference: generateBookingReference(),
-          userId,
-          eventId,
-          ticketQuantity: tickets,
-          unitPriceAtBooking: unitPrice,
-          totalPrice,
-          status: 'CONFIRMED'
-        }
+        return bookingDto;
       });
-    });
+    } catch (error) {
+      if (idempotencyKey && requestHash && isUniqueConstraintError(error)) {
+        const existingKey = await prisma.idempotencyKey.findUnique({
+          where: {
+            userId_operation_idempotencyKey: {
+              userId,
+              operation: BOOKING_OPERATION,
+              idempotencyKey
+            }
+          }
+        });
 
-    return toBookingDto(booking);
+        if (existingKey) {
+          if (existingKey.requestHash !== requestHash) {
+            throw new AppError(
+              'Idempotency-Key was already used with a different request',
+              409,
+              'IDEMPOTENCY_KEY_CONFLICT'
+            );
+          }
+          return existingKey.responseBody as unknown as BookingDto;
+        }
+      }
+      throw error;
+    }
   }
 
   async listUserBookings(userId: string): Promise<BookingWithEventDto[]> {

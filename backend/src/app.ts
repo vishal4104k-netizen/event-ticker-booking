@@ -3,12 +3,19 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/environment';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/requestLogger';
+import { apiLimiter, authLimiter } from './middleware/rateLimiter';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createEventsRouter } from './modules/events/events.routes';
 import { createBookingsRouter } from './modules/bookings/bookings.routes';
 
-export function createApp(): Express {
+export interface CreateAppOptions {
+  enableRateLimit?: boolean;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  const shouldRateLimit = options.enableRateLimit ?? env.NODE_ENV !== 'test';
 
   app.use(helmet());
   app.use(
@@ -18,6 +25,11 @@ export function createApp(): Express {
     })
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(requestLogger);
+
+  if (shouldRateLimit) {
+    app.use(apiLimiter);
+  }
 
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({
@@ -30,7 +42,11 @@ export function createApp(): Express {
     });
   });
 
-  app.use('/api/auth', createAuthRouter());
+  if (shouldRateLimit) {
+    app.use('/api/auth', authLimiter, createAuthRouter());
+  } else {
+    app.use('/api/auth', createAuthRouter());
+  }
   app.use('/api/events', createEventsRouter());
   app.use('/api/bookings', createBookingsRouter());
 
