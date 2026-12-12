@@ -23,6 +23,11 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum IdempotencyStatus {
+  PROCESSING
+  COMPLETED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(120)
@@ -34,6 +39,7 @@ model User {
 
   bookings      Booking[]
   refreshTokens RefreshToken[]
+  idempotencyKeys IdempotencyKey[]
 
   @@map("users")
 }
@@ -97,4 +103,22 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model IdempotencyKey {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  operation      String            @db.VarChar(64)
+  idempotencyKey String            @map("idempotency_key") @db.VarChar(128)
+  requestHash    String            @map("request_hash") @db.VarChar(64)
+  status         IdempotencyStatus @default(COMPLETED)
+  responseStatus Int               @map("response_status")
+  responseBody   Json              @map("response_body")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, operation, idempotencyKey])
+  @@map("idempotency_keys")
 }
