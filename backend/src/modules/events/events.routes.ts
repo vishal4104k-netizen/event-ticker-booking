@@ -3,6 +3,8 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
 import { EventsController } from './events.controller';
+import { InventoryController } from '../inventory/inventory.controller';
+import { addSeatsSchema } from '../inventory/inventory.validation';
 import {
   createEventSchema,
   eventIdParamSchema,
@@ -13,6 +15,7 @@ import {
 export function createEventsRouter(): Router {
   const router = Router();
   const controller = new EventsController();
+  const inventoryController = new InventoryController();
 
   router.get('/', controller.listUpcoming);
   router.get('/search', validateQuery(searchEventsQuerySchema), controller.search);
@@ -39,6 +42,14 @@ export function createEventsRouter(): Router {
     authorize('ADMIN'),
     validateParams(eventIdParamSchema),
     controller.remove
+  );
+  router.post(
+    '/:id/add-seats',
+    authenticate,
+    authorize('ADMIN'),
+    validateParams(eventIdParamSchema),
+    validateBody(addSeatsSchema),
+    inventoryController.addSeats
   );
 
   return router;

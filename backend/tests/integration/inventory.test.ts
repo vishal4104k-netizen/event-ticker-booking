@@ -85,9 +85,7 @@ describe('Inventory Management API (Integration)', () => {
   });
 
   it('rejects unauthenticated requests with 401', async () => {
-    const res = await request(app)
-      .post(`/api/events/${eventId}/add-seats`)
-      .send({ seats: 25 });
+    const res = await request(app).post(`/api/events/${eventId}/add-seats`).send({ seats: 25 });
 
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('UNAUTHENTICATED');

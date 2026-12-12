@@ -35,7 +35,7 @@ export interface SearchEventsResult {
   };
 }
 
-function toEventDto(event: Event): EventDto {
+export function toEventDto(event: Event): EventDto {
   return {
     id: event.id,
     eventCode: event.eventCode,
