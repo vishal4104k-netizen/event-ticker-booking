@@ -7,6 +7,8 @@ import { InventoryController } from '../inventory/inventory.controller';
 import { addSeatsSchema } from '../inventory/inventory.validation';
 import { BookingsController } from '../bookings/bookings.controller';
 import { bookTicketsSchema } from '../bookings/bookings.validation';
+import { SeatsController } from '../seats/seats.controller';
+import { configureSeatsSchema } from '../seats/seats.validation';
 import {
   createEventSchema,
   eventIdParamSchema,
@@ -19,10 +21,21 @@ export function createEventsRouter(): Router {
   const controller = new EventsController();
   const inventoryController = new InventoryController();
   const bookingsController = new BookingsController();
+  const seatsController = new SeatsController();
 
   router.get('/', controller.listUpcoming);
   router.get('/search', validateQuery(searchEventsQuerySchema), controller.search);
+  router.get('/:id/seats', validateParams(eventIdParamSchema), seatsController.listByEvent);
   router.get('/:id', validateParams(eventIdParamSchema), controller.getById);
+
+  router.post(
+    '/:id/seats/configure',
+    authenticate,
+    authorize('ADMIN', 'SUPER_ADMIN'),
+    validateParams(eventIdParamSchema),
+    validateBody(configureSeatsSchema),
+    seatsController.configure
+  );
 
   router.post(
     '/',

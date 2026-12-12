@@ -121,7 +121,9 @@ describe('Seat Layout, 5-Minute Holds & Concurrency (Integration)', () => {
     expect(holdRes.body.data.booking.status).toBe('PENDING');
     expect(holdRes.body.data.booking.userId).toBe(user1Id);
     expect(holdRes.body.data.seats).toHaveLength(2);
-    expect(new Date(holdRes.body.data.holdExpiresAt).getTime()).toBeGreaterThan(Date.now() + 240_000);
+    expect(new Date(holdRes.body.data.holdExpiresAt).getTime()).toBeGreaterThan(
+      Date.now() + 240_000
+    );
 
     // User 2 tries to hold seat2 + seat3 -> must fail AND seat3 must remain AVAILABLE (atomic rollback)
     const conflictRes = await request(app)
@@ -142,11 +144,13 @@ describe('Seat Layout, 5-Minute Holds & Concurrency (Integration)', () => {
 
     const tokens: string[] = [];
     for (let i = 0; i < 5; i++) {
-      const reg = await request(app).post('/api/auth/register').send({
-        name: `Racer ${i}`,
-        email: `racer${i}@example.com`,
-        password: 'UserPassword123'
-      });
+      const reg = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: `Racer ${i}`,
+          email: `racer${i}@example.com`,
+          password: 'UserPassword123'
+        });
       tokens.push(reg.body.data.accessToken as string);
     }
 
