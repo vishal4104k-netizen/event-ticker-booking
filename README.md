@@ -1,8 +1,41 @@
 # EventPass — Full-Stack Event Ticket Booking System
 
-A production-style, concurrency-safe **Event Ticket Booking System** built with a **Modular Monolith** architecture using **Node.js, Express, TypeScript, Prisma ORM, PostgreSQL, Redis, Socket.IO, and React + Tailwind CSS**.
+> **Live Demo:** [https://event-ticket-booking-kappa.vercel.app/](https://event-ticket-booking-kappa.vercel.app/)
+
+A production-style, concurrency-safe **Event Ticket Booking System** built with a **Modular Monolith** architecture using **Node.js, Express, TypeScript, Prisma ORM, Neon PostgreSQL, Upstash Redis, Socket.IO, and React + Tailwind CSS**.
 
 Developed using **strict Test-Driven Development (RED → GREEN → REFACTOR)** with real PostgreSQL integration and concurrency tests.
+
+---
+
+## Screenshots
+
+### Authentication
+| Sign In | Create Account |
+| --- | --- |
+| ![Sign In](docs/screenshots/screenshot-01.png) | ![Create Account](docs/screenshots/screenshot-02.png) |
+
+### Customer Experience
+| Upcoming Events & Search Filters | Interactive Live Seat Map & Quick Book |
+| --- | --- |
+| ![Upcoming Events](docs/screenshots/screenshot-03.png) | ![Live Seat Map](docs/screenshots/screenshot-04.png) |
+
+| My Bookings & Reservations |
+| --- |
+| ![My Bookings](docs/screenshots/screenshot-05.png) |
+
+### Admin & Management Console
+| Overview & Revenue Reports | Events & Seats Management |
+| --- | --- |
+| ![Admin Overview](docs/screenshots/screenshot-06.png) | ![Admin Events & Seats](docs/screenshots/screenshot-07.png) |
+
+| All Bookings Inspection | Users & Role Management |
+| --- | --- |
+| ![Admin Bookings](docs/screenshots/screenshot-08.png) | ![Admin Users](docs/screenshots/screenshot-09.png) |
+
+| Create New Event Modal |
+| --- |
+| ![Create New Event](docs/screenshots/screenshot-10.png) |
 
 ---
 
@@ -25,10 +58,10 @@ Developed using **strict Test-Driven Development (RED → GREEN → REFACTOR)** 
 
 ## Technology Stack
 
-- **Backend**: Node.js 24, Express 4, TypeScript, Prisma ORM 6, PostgreSQL 17, Redis (`ioredis`), Socket.IO 4, Zod, JWT (`jsonwebtoken`), `bcryptjs`, `express-rate-limit`, `helmet`, Swagger/OpenAPI 3.0.
+- **Backend**: Node.js 24, Express 4, TypeScript, Prisma ORM 6, Neon PostgreSQL (pooled + unpooled connections), Upstash Redis REST (`@upstash/redis`) with `ioredis` fallback, Socket.IO 4, Zod, JWT (`jsonwebtoken`), `bcryptjs`, `express-rate-limit`, `helmet`, Swagger/OpenAPI 3.0.
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, `socket.io-client`, `qrcode.react`.
 - **Testing**: Vitest, Supertest, real PostgreSQL test database, React Testing Library, MSW (Mock Service Worker).
-- **Infrastructure**: Docker, Docker Compose, Postman Collection v2.1.
+- **Infrastructure & Deployment**: Vercel (Frontend), Neon (Serverless Postgres), Upstash (Serverless Redis REST), Docker, Docker Compose, Postman Collection v2.1.
 
 ---
 
@@ -46,8 +79,8 @@ Middleware Layer (Helmet, CORS, Request Logger, Rate Limiter, Zod Validation, Au
   ▼
 Modular Services (Auth, Events, Inventory, Seats, Bookings, Payments, Admin, Audit)
   │
-  ├──► PostgreSQL 17 (Authoritative Source of Truth & Atomic Transactions)
-  └──► Redis 7 (Non-authoritative Read Cache with Safe PostgreSQL Fallback)
+  ├──► Neon PostgreSQL (Authoritative Source of Truth & Atomic Transactions)
+  └──► Upstash Redis REST (Non-authoritative Read Cache with Safe PostgreSQL Fallback)
 ```
 
 ### Scalability Design Note (50,000 Seats / 500,000 Users)
@@ -92,26 +125,39 @@ Interactive OpenAPI/Swagger UI is available at `http://localhost:4000/api-docs` 
 ## Setup & Installation
 
 ### 1. Environment Variables
-Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`:
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`.
 
-Backend (`backend/.env`):
+Backend (`backend/.env` or Neon-pulled root `.env.local`):
 ```env
 NODE_ENV=development
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
-DATABASE_URL=postgresql://postgres:1582@localhost:5432/ticker_booking_system?schema=public
-TEST_DATABASE_URL=postgresql://postgres:1582@localhost:5432/ticker_booking_system_test?schema=public
-REDIS_URL=redis://localhost:6379
-REDIS_ENABLED=false
+
+# Neon PostgreSQL (pooled for app queries, unpooled/direct for Prisma migrations)
+DATABASE_URL=postgresql://user:password@ep-example-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_UNPOOLED=postgresql://user:password@ep-example.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# Upstash Redis REST (or local REDIS_URL)
+UPSTASH_REDIS_REST_URL=https://your-instance.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your-upstash-rest-token
+REDIS_ENABLED=true
+
 JWT_SECRET=replace-with-a-strong-random-secret-at-least-32-chars
 JWT_EXPIRES_IN=1h
 JWT_REFRESH_SECRET=replace-with-another-strong-random-secret-at-least-32-chars
 JWT_REFRESH_EXPIRES_IN=7d
 ```
 
-### 2. Docker Setup (PostgreSQL & Redis)
+### 2. Docker Setup (Optional Local PostgreSQL & Redis)
 ```bash
 docker compose up -d
+```
+
+### 3. Build & Run (Root or Per-Package)
+From the repository root:
+```bash
+npm run build   # Builds both backend and frontend
+npm start       # Starts the compiled backend server
 ```
 
 ### 3. Local Backend Setup
