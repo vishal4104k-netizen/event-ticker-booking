@@ -25,6 +25,7 @@ describe('Booking API & Concurrency (Integration)', () => {
         endsAt: '2027-07-15T22:00:00.000Z',
         ticketPrice: '19.99',
         totalSeats: 10,
+        minSeatsPerBooking: 1,
         ...overrides
       });
     return res.body.data.id as string;

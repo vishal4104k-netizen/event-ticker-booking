@@ -107,4 +107,79 @@ describe('EventPass Frontend Integration', () => {
     expect(await screen.findByText(/Checkout & Payment/i)).toBeInTheDocument();
     expect(screen.getByText(/Time Remaining:/i)).toBeInTheDocument();
   });
+
+  it('enforces minimum 6 seat requirement on EventDetailPage when configured', async () => {
+    localStorage.setItem(
+      'event_booking_auth',
+      JSON.stringify({
+        user: { id: 'u-1', name: 'Vishal', email: 'user@example.com', role: 'USER' },
+        token: 'mock-jwt-token'
+      })
+    );
+
+    const { server } = await import('./mswHandlers');
+    const { http, HttpResponse } = await import('msw');
+    const customEventId = '44444444-4444-4444-4444-444444444444';
+
+    server.use(
+      http.get(`http://localhost:4000/api/events/${customEventId}`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Event details retrieved',
+          data: {
+            id: customEventId,
+            eventCode: 'MIN6-001',
+            name: 'Group Concert',
+            description: 'Minimum 6 seats required.',
+            venue: 'Stadium',
+            category: 'concert',
+            startsAt: '2027-05-01T18:00:00.000Z',
+            endsAt: '2027-05-01T22:00:00.000Z',
+            ticketPrice: '500.00',
+            totalSeats: 50,
+            availableSeats: 50,
+            minSeatsPerBooking: 6,
+            maxSeatsPerUser: 8,
+            status: 'ACTIVE',
+            createdAt: '2026-12-12T10:00:00.000Z',
+            updatedAt: '2026-12-12T10:00:00.000Z'
+          }
+        })
+      ),
+      http.get(`http://localhost:4000/api/events/${customEventId}/seats`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Seats retrieved',
+          data: Array.from({ length: 7 }, (_, i) => ({
+            id: `seat-${i + 1}`,
+            eventId: customEventId,
+            rowLabel: 'A',
+            seatNumber: `A${i + 1}`,
+            category: 'STANDARD',
+            price: '500.00',
+            status: 'AVAILABLE',
+            heldBy: null,
+            holdExpiresAt: null,
+            bookingId: null
+          }))
+        })
+      )
+    );
+
+    const user = userEvent.setup();
+    renderAt(`/events/${customEventId}`);
+
+    const seatA1 = await screen.findByRole('button', { name: /Seat A1 STANDARD AVAILABLE/i });
+    await user.click(seatA1);
+
+    expect(await screen.findByText(/Select at least 6 seats to continue/i)).toBeInTheDocument();
+    const continueBtn = screen.getByRole('button', { name: /Continue to Booking/i });
+    expect(continueBtn).toBeDisabled();
+
+    for (let i = 2; i <= 6; i++) {
+      await user.click(screen.getByRole('button', { name: new RegExp(`Seat A${i} STANDARD AVAILABLE`, 'i') }));
+    }
+
+    expect(continueBtn).toBeEnabled();
+  });
 });

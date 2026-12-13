@@ -31,6 +31,8 @@ export interface EventItem {
   ticketPrice: string;
   totalSeats: number;
   availableSeats: number;
+  minSeatsPerBooking: number;
+  maxSeatsPerUser: number;
   imageUrl?: string | null;
   status: EventStatus;
   createdAt: string;

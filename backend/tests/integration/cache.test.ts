@@ -55,7 +55,8 @@ describe('Redis Cache Integration & Fallback (Integration)', () => {
         startsAt: '2027-10-10T18:00:00.000Z',
         endsAt: '2027-10-10T22:00:00.000Z',
         ticketPrice: '900.00',
-        totalSeats: 10
+        totalSeats: 10,
+        minSeatsPerBooking: 1
       });
     const eventId = createRes.body.data.id as string;
 
@@ -116,7 +117,8 @@ describe('Redis Cache Integration & Fallback (Integration)', () => {
         startsAt: '2027-11-10T18:00:00.000Z',
         endsAt: '2027-11-10T22:00:00.000Z',
         ticketPrice: '500.00',
-        totalSeats: 2
+        totalSeats: 2,
+        minSeatsPerBooking: 1
       });
     const eventId = createRes.body.data.id as string;
 

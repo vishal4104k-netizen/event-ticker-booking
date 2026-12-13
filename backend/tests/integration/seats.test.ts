@@ -60,7 +60,8 @@ describe('Seat Layout, 5-Minute Holds & Concurrency (Integration)', () => {
         startsAt: '2027-11-20T18:00:00.000Z',
         endsAt: '2027-11-20T22:00:00.000Z',
         ticketPrice: '1000.00',
-        totalSeats: 20
+        totalSeats: 20,
+        minSeatsPerBooking: 1
       });
     eventId = ev.body.data.id as string;
   });

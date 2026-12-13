@@ -17,6 +17,8 @@ export const mockEvents: EventItem[] = [
     ticketPrice: '1500.00',
     totalSeats: 100,
     availableSeats: 42,
+    minSeatsPerBooking: 1,
+    maxSeatsPerUser: 10,
     status: 'ACTIVE',
     createdAt: '2026-12-12T10:00:00.000Z',
     updatedAt: '2026-12-12T10:00:00.000Z'
@@ -33,6 +35,8 @@ export const mockEvents: EventItem[] = [
     ticketPrice: '2500.00',
     totalSeats: 200,
     availableSeats: 0,
+    minSeatsPerBooking: 6,
+    maxSeatsPerUser: 10,
     status: 'ACTIVE',
     createdAt: '2026-12-12T10:00:00.000Z',
     updatedAt: '2026-12-12T10:00:00.000Z'

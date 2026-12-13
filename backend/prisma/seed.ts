@@ -82,7 +82,7 @@ async function main(): Promise<void> {
 main()
   .catch((err) => {
     console.error('Seed failed:', err);
-    process.exit(1);
+    throw err;
   })
   .finally(async () => {
     await prisma.$disconnect();

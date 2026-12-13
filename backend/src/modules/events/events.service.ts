@@ -20,6 +20,8 @@ export interface EventDto {
   ticketPrice: string;
   totalSeats: number;
   availableSeats: number;
+  minSeatsPerBooking: number;
+  maxSeatsPerUser: number;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -53,6 +55,8 @@ export function toEventDto(event: Event): EventDto {
     ticketPrice: event.ticketPrice.toFixed(2),
     totalSeats: event.totalSeats,
     availableSeats: event.availableSeats,
+    minSeatsPerBooking: event.minSeatsPerBooking,
+    maxSeatsPerUser: event.maxSeatsPerUser,
     status: event.status,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt
@@ -83,6 +87,8 @@ export class EventsService {
       ticketPrice: new Prisma.Decimal(input.ticketPrice),
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
+      minSeatsPerBooking: input.minSeatsPerBooking,
+      maxSeatsPerUser: input.maxSeatsPerUser,
       status: 'ACTIVE'
     });
 
@@ -203,6 +209,16 @@ export class EventsService {
       throw new AppError('endsAt must be after startsAt', 400, 'VALIDATION_ERROR');
     }
 
+    const effectiveMinSeats = input.minSeatsPerBooking ?? existing.minSeatsPerBooking;
+    const effectiveMaxSeats = input.maxSeatsPerUser ?? existing.maxSeatsPerUser;
+    if (effectiveMaxSeats < effectiveMinSeats) {
+      throw new AppError(
+        'maxSeatsPerUser must be greater than or equal to minSeatsPerBooking',
+        400,
+        'VALIDATION_ERROR'
+      );
+    }
+
     let nextAvailableSeats: number | undefined;
     if (input.totalSeats !== undefined) {
       const bookedSeats = existing.totalSeats - existing.availableSeats;
@@ -228,7 +244,11 @@ export class EventsService {
         ? { ticketPrice: new Prisma.Decimal(input.ticketPrice) }
         : {}),
       ...(input.totalSeats !== undefined ? { totalSeats: input.totalSeats } : {}),
-      ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {})
+      ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),
+      ...(input.minSeatsPerBooking !== undefined
+        ? { minSeatsPerBooking: input.minSeatsPerBooking }
+        : {}),
+      ...(input.maxSeatsPerUser !== undefined ? { maxSeatsPerUser: input.maxSeatsPerUser } : {})
     });
 
     await cacheService.invalidateEventCaches(id);

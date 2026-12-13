@@ -22,10 +22,7 @@ export const configureSeatsSchema = z.object({
 
 export const holdSeatsSchema = z.object({
   eventId: z.string().uuid('Invalid event ID'),
-  seatIds: z
-    .array(z.string().uuid('Invalid seat ID'))
-    .min(1, 'Select at least one seat')
-    .max(10, 'Maximum 10 seats can be held at once')
+  seatIds: z.array(z.string().uuid('Invalid seat ID')).min(1, 'Select at least one seat')
 });
 
 export const releaseSeatsSchema = z.object({

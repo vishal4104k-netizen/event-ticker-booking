@@ -3,7 +3,12 @@ import { Prisma, Seat, SeatCategory, SeatStatus } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../shared/errors/AppError';
 import { emitSeatUpdate } from '../../sockets/seatSocket';
-import { BookingDto, generateBookingReference, toBookingDto } from '../bookings/bookings.service';
+import {
+  BookingDto,
+  generateBookingReference,
+  toBookingDto,
+  validateUserSeatPurchaseLimits
+} from '../bookings/bookings.service';
 import { ConfigureSeatsInput } from './seats.validation';
 
 export const HOLD_DURATION_MS = 5 * 60 * 1000;
@@ -237,6 +242,14 @@ export class SeatsService {
           'PAST_EVENT_BOOKING_NOT_ALLOWED'
         );
       }
+
+      await validateUserSeatPurchaseLimits(tx, {
+        userId,
+        eventId,
+        requestedSeats: uniqueSeatIds.length,
+        minSeatsPerBooking: event.minSeatsPerBooking,
+        maxSeatsPerUser: event.maxSeatsPerUser
+      });
 
       const updated = await tx.seat.updateMany({
         where: {

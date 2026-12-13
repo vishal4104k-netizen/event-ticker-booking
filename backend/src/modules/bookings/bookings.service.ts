@@ -52,6 +52,49 @@ export function toBookingWithEventDto(booking: Booking & { event: Event }): Book
   };
 }
 
+export async function validateUserSeatPurchaseLimits(
+  tx: Prisma.TransactionClient,
+  params: {
+    userId: string;
+    eventId: string;
+    requestedSeats: number;
+    minSeatsPerBooking: number;
+    maxSeatsPerUser: number;
+  }
+): Promise<void> {
+  const { userId, eventId, requestedSeats, minSeatsPerBooking, maxSeatsPerUser } = params;
+
+  if (requestedSeats < minSeatsPerBooking) {
+    throw new AppError(
+      `Minimum ${minSeatsPerBooking} seat${minSeatsPerBooking === 1 ? '' : 's'} must be purchased for this event`,
+      400,
+      'MIN_SEATS_NOT_MET'
+    );
+  }
+
+  // Serialize concurrent bookings/holds for the same user to prevent race conditions on per-user limits.
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+
+  const existingAggregate = await tx.booking.aggregate({
+    where: {
+      userId,
+      eventId,
+      status: { in: ['CONFIRMED', 'PENDING'] }
+    },
+    _sum: { ticketQuantity: true }
+  });
+
+  const alreadyPurchasedOrHeld = existingAggregate._sum.ticketQuantity ?? 0;
+  if (alreadyPurchasedOrHeld + requestedSeats > maxSeatsPerUser) {
+    const remaining = Math.max(0, maxSeatsPerUser - alreadyPurchasedOrHeld);
+    throw new AppError(
+      `Seat limit exceeded: maximum ${maxSeatsPerUser} seat${maxSeatsPerUser === 1 ? '' : 's'} allowed per user for this event (${remaining} remaining)`,
+      409,
+      'MAX_SEATS_PER_USER_EXCEEDED'
+    );
+  }
+}
+
 const BOOKING_OPERATION = 'CREATE_BOOKING';
 
 function hashBookingRequest(eventId: string, tickets: number): string {
@@ -102,6 +145,26 @@ export class BookingsService {
           }
         }
 
+        const event = await tx.event.findUnique({ where: { id: eventId } });
+        if (!event || event.status === 'DELETED') {
+          throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+        }
+        if (event.status !== 'ACTIVE' || event.startsAt <= now) {
+          throw new AppError(
+            'Past or inactive events cannot be booked',
+            409,
+            'PAST_EVENT_BOOKING_NOT_ALLOWED'
+          );
+        }
+
+        await validateUserSeatPurchaseLimits(tx, {
+          userId,
+          eventId,
+          requestedSeats: tickets,
+          minSeatsPerBooking: event.minSeatsPerBooking,
+          maxSeatsPerUser: event.maxSeatsPerUser
+        });
+
         const updated = await tx.event.updateMany({
           where: {
             id: eventId,
@@ -115,23 +178,7 @@ export class BookingsService {
         });
 
         if (updated.count === 0) {
-          const event = await tx.event.findUnique({ where: { id: eventId } });
-          if (!event || event.status === 'DELETED') {
-            throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
-          }
-          if (event.status !== 'ACTIVE' || event.startsAt <= now) {
-            throw new AppError(
-              'Past or inactive events cannot be booked',
-              409,
-              'PAST_EVENT_BOOKING_NOT_ALLOWED'
-            );
-          }
           throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_INVENTORY');
-        }
-
-        const event = await tx.event.findUnique({ where: { id: eventId } });
-        if (!event) {
-          throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
         }
 
         const unitPrice = event.ticketPrice;

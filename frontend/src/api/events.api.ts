@@ -25,6 +25,8 @@ export interface CreateEventPayload {
   endsAt: string;
   ticketPrice: string;
   totalSeats: number;
+  minSeatsPerBooking?: number;
+  maxSeatsPerUser?: number;
 }
 
 export type UpdateEventPayload = Partial<CreateEventPayload>;

@@ -67,7 +67,8 @@ describe('Payments, Verification, Tickets & Seat Confirmation (Integration)', ()
         startsAt: '2027-12-10T18:00:00.000Z',
         endsAt: '2027-12-10T22:00:00.000Z',
         ticketPrice: '1000.00',
-        totalSeats: 10
+        totalSeats: 10,
+        minSeatsPerBooking: 1
       });
     eventId = ev.body.data.id as string;
 

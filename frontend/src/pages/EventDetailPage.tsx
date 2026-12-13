@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Calendar, CheckCircle2, MapPin, Ticket } from 'lucide-react';
@@ -27,6 +27,15 @@ export function EventDetailPage() {
     queryFn: () => getEventById(id as string),
     enabled: Boolean(id)
   });
+
+  const minSeats = event?.minSeatsPerBooking ?? 6;
+  const maxSeats = event?.maxSeatsPerUser ?? 10;
+
+  useEffect(() => {
+    if (event?.minSeatsPerBooking) {
+      setTickets(event.minSeatsPerBooking);
+    }
+  }, [event?.minSeatsPerBooking]);
 
   const holdMutation = useMutation({
     mutationFn: () =>
@@ -57,7 +66,7 @@ export function EventDetailPage() {
       if (exists) {
         return prev.filter((s) => s.id !== seat.id);
       }
-      if (prev.length >= 10) return prev;
+      if (prev.length >= maxSeats) return prev;
       return [...prev, seat];
     });
   };
@@ -82,8 +91,12 @@ export function EventDetailPage() {
   }
 
   const isSoldOut = event.availableSeats <= 0;
-  const maxSelectable = Math.max(1, event.availableSeats);
-  const isInvalidQuantity = !Number.isInteger(tickets) || tickets < 1 || tickets > event.availableSeats;
+  const maxSelectable = Math.max(minSeats, Math.min(maxSeats, event.availableSeats));
+  const isInvalidQuantity =
+    !Number.isInteger(tickets) ||
+    tickets < minSeats ||
+    tickets > maxSeats ||
+    tickets > event.availableSeats;
   const selectedSubtotal = selectedSeats.reduce((sum, s) => sum + Number(s.price), 0);
 
   const holdError =
@@ -157,7 +170,8 @@ export function EventDetailPage() {
             <h3 className="text-lg font-bold text-slate-900">Selected Seats</h3>
             {selectedSeats.length === 0 ? (
               <p className="text-sm text-slate-500">
-                Click available (green) seats on the seat map to select up to 10 seats.
+                Click available (green) seats on the seat map to select {minSeats} to {maxSeats}{' '}
+                seats.
               </p>
             ) : (
               <div className="space-y-3">
@@ -179,6 +193,12 @@ export function EventDetailPage() {
                     {formatCurrency(selectedSubtotal)}
                   </span>
                 </div>
+                {selectedSeats.length < minSeats && (
+                  <p className="text-xs text-amber-700">
+                    Select at least {minSeats} seat{minSeats === 1 ? '' : 's'} to continue (
+                    {minSeats - selectedSeats.length} more needed).
+                  </p>
+                )}
               </div>
             )}
 
@@ -199,7 +219,11 @@ export function EventDetailPage() {
             ) : (
               <button
                 type="button"
-                disabled={selectedSeats.length === 0 || holdMutation.isPending}
+                disabled={
+                  selectedSeats.length < minSeats ||
+                  selectedSeats.length > maxSeats ||
+                  holdMutation.isPending
+                }
                 onClick={() => holdMutation.mutate()}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
@@ -267,7 +291,7 @@ export function EventDetailPage() {
                   <input
                     id="ticket-quantity"
                     type="number"
-                    min={1}
+                    min={minSeats}
                     max={maxSelectable}
                     step={1}
                     value={tickets}
@@ -276,7 +300,8 @@ export function EventDetailPage() {
                   />
                   {isInvalidQuantity && (
                     <p className="mt-1 text-xs text-rose-600">
-                      Please enter a whole number between 1 and {event.availableSeats}.
+                      Please enter a whole number between {minSeats} and{' '}
+                      {Math.min(maxSeats, event.availableSeats)}.
                     </p>
                   )}
                 </div>

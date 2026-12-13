@@ -21,11 +21,17 @@ const eventFormSchema = z
       .refine((v) => /^\d+(\.\d{1,2})?$/.test(v) && Number(v) > 0, {
         message: 'Enter a positive price (e.g. 1500.00)'
       }),
-    totalSeats: z.coerce.number().int().min(1, 'Must be at least 1 seat')
+    totalSeats: z.coerce.number().int().min(1, 'Must be at least 1 seat'),
+    minSeatsPerBooking: z.coerce.number().int().min(1, 'Must be at least 1 seat').default(6),
+    maxSeatsPerUser: z.coerce.number().int().min(1, 'Must be at least 1 seat').default(10)
   })
   .refine((data) => new Date(data.endsAt) > new Date(data.startsAt), {
     message: 'End time must be after start time',
     path: ['endsAt']
+  })
+  .refine((data) => data.maxSeatsPerUser >= data.minSeatsPerBooking, {
+    message: 'Max seats per user must be greater than or equal to min seats per purchase',
+    path: ['maxSeatsPerUser']
   });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -74,7 +80,9 @@ export function EventFormModal({
         startsAt: toLocalInput(editingEvent.startsAt),
         endsAt: toLocalInput(editingEvent.endsAt),
         ticketPrice: editingEvent.ticketPrice,
-        totalSeats: editingEvent.totalSeats
+        totalSeats: editingEvent.totalSeats,
+        minSeatsPerBooking: editingEvent.minSeatsPerBooking ?? 6,
+        maxSeatsPerUser: editingEvent.maxSeatsPerUser ?? 10
       });
     } else {
       reset({
@@ -86,7 +94,9 @@ export function EventFormModal({
         startsAt: '',
         endsAt: '',
         ticketPrice: '1000.00',
-        totalSeats: 100
+        totalSeats: 100,
+        minSeatsPerBooking: 6,
+        maxSeatsPerUser: 10
       });
     }
   }, [editingEvent, reset, open]);
@@ -234,6 +244,37 @@ export function EventFormModal({
               />
               {errors.totalSeats && (
                 <p className="mt-1 text-xs text-rose-600">{errors.totalSeats.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Min Seats Per Purchase
+              </label>
+              <input
+                type="number"
+                min={1}
+                {...register('minSeatsPerBooking')}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              {errors.minSeatsPerBooking && (
+                <p className="mt-1 text-xs text-rose-600">{errors.minSeatsPerBooking.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Max Seats Per User
+              </label>
+              <input
+                type="number"
+                min={1}
+                {...register('maxSeatsPerUser')}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              {errors.maxSeatsPerUser && (
+                <p className="mt-1 text-xs text-rose-600">{errors.maxSeatsPerUser.message}</p>
               )}
             </div>
           </div>

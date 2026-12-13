@@ -83,9 +83,11 @@ model Event {
   startsAt       DateTime    @map("starts_at") @db.Timestamptz
   endsAt         DateTime    @map("ends_at") @db.Timestamptz
   ticketPrice    Decimal     @map("ticket_price") @db.Decimal(10, 2)
-  totalSeats     Int         @map("total_seats")
-  availableSeats Int         @map("available_seats")
-  imageUrl       String?     @map("image_url") @db.VarChar(500)
+  totalSeats         Int         @map("total_seats")
+  availableSeats     Int         @map("available_seats")
+  minSeatsPerBooking Int         @default(6) @map("min_seats_per_booking")
+  maxSeatsPerUser    Int         @default(10) @map("max_seats_per_user")
+  imageUrl           String?     @map("image_url") @db.VarChar(500)
   status         EventStatus @default(ACTIVE)
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz

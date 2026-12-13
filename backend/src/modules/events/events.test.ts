@@ -50,4 +50,22 @@ describe('Event Validation Schemas (Unit)', () => {
     });
     expect(parsed.success).toBe(true);
   });
+
+  it('defaults minSeatsPerBooking to 6 and maxSeatsPerUser to 10', () => {
+    const parsed = createEventSchema.safeParse(validPayload);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.minSeatsPerBooking).toBe(6);
+      expect(parsed.data.maxSeatsPerUser).toBe(10);
+    }
+  });
+
+  it('rejects maxSeatsPerUser less than minSeatsPerBooking', () => {
+    const parsed = createEventSchema.safeParse({
+      ...validPayload,
+      minSeatsPerBooking: 6,
+      maxSeatsPerUser: 4
+    });
+    expect(parsed.success).toBe(false);
+  });
 });

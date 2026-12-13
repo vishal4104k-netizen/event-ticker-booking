@@ -25,7 +25,8 @@ describe('Booking Cancellation & My Bookings API (Integration)', () => {
         startsAt: '2027-08-20T18:00:00.000Z',
         endsAt: '2027-08-20T22:00:00.000Z',
         ticketPrice: '1000.00',
-        totalSeats
+        totalSeats,
+        minSeatsPerBooking: 1
       });
     return res.body.data.id as string;
   }

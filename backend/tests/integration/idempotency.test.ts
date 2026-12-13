@@ -24,7 +24,8 @@ describe('Booking Idempotency & Reliability (Integration)', () => {
         startsAt: '2027-09-10T18:00:00.000Z',
         endsAt: '2027-09-10T22:00:00.000Z',
         ticketPrice: '1200.00',
-        totalSeats
+        totalSeats,
+        minSeatsPerBooking: 1
       });
     return res.body.data.id as string;
   }

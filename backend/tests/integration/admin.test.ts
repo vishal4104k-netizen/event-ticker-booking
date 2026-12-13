@@ -66,7 +66,8 @@ describe('Admin & Super Admin Management APIs (Integration)', () => {
         startsAt: '2027-12-15T18:00:00.000Z',
         endsAt: '2027-12-15T22:00:00.000Z',
         ticketPrice: '1000.00',
-        totalSeats: 20
+        totalSeats: 20,
+        minSeatsPerBooking: 1
       });
     eventId = ev.body.data.id as string;
 

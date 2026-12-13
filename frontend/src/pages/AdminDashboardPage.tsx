@@ -332,6 +332,9 @@ export function AdminDashboardPage() {
                     <td className="px-4 py-3">
                       <span className="font-semibold text-slate-900">{event.availableSeats}</span> /{' '}
                       {event.totalSeats}
+                      <p className="text-xs text-slate-500">
+                        Limit: {event.minSeatsPerBooking ?? 6}–{event.maxSeatsPerUser ?? 10} / user
+                      </p>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">

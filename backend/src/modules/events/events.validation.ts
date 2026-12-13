@@ -20,7 +20,17 @@ const baseEventFields = {
   startsAt: z.string().datetime({ message: 'startsAt must be a valid ISO-8601 datetime' }),
   endsAt: z.string().datetime({ message: 'endsAt must be a valid ISO-8601 datetime' }),
   ticketPrice: priceSchema,
-  totalSeats: z.number().int().min(1, 'totalSeats must be at least 1')
+  totalSeats: z.number().int().min(1, 'totalSeats must be at least 1'),
+  minSeatsPerBooking: z
+    .number()
+    .int()
+    .min(1, 'minSeatsPerBooking must be at least 1')
+    .default(6),
+  maxSeatsPerUser: z
+    .number()
+    .int()
+    .min(1, 'maxSeatsPerUser must be at least 1')
+    .default(10)
 };
 
 export const createEventSchema = z
@@ -28,6 +38,10 @@ export const createEventSchema = z
   .refine((data) => new Date(data.endsAt) > new Date(data.startsAt), {
     message: 'endsAt must be after startsAt',
     path: ['endsAt']
+  })
+  .refine((data) => data.maxSeatsPerUser >= data.minSeatsPerBooking, {
+    message: 'maxSeatsPerUser must be greater than or equal to minSeatsPerBooking',
+    path: ['maxSeatsPerUser']
   });
 
 export const updateEventSchema = z
@@ -40,7 +54,13 @@ export const updateEventSchema = z
     startsAt: baseEventFields.startsAt.optional(),
     endsAt: baseEventFields.endsAt.optional(),
     ticketPrice: baseEventFields.ticketPrice.optional(),
-    totalSeats: baseEventFields.totalSeats.optional()
+    totalSeats: baseEventFields.totalSeats.optional(),
+    minSeatsPerBooking: z
+      .number()
+      .int()
+      .min(1, 'minSeatsPerBooking must be at least 1')
+      .optional(),
+    maxSeatsPerUser: z.number().int().min(1, 'maxSeatsPerUser must be at least 1').optional()
   })
   .refine(
     (data) => {
@@ -52,6 +72,18 @@ export const updateEventSchema = z
     {
       message: 'endsAt must be after startsAt',
       path: ['endsAt']
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.minSeatsPerBooking !== undefined && data.maxSeatsPerUser !== undefined) {
+        return data.maxSeatsPerUser >= data.minSeatsPerBooking;
+      }
+      return true;
+    },
+    {
+      message: 'maxSeatsPerUser must be greater than or equal to minSeatsPerBooking',
+      path: ['maxSeatsPerUser']
     }
   );
 
