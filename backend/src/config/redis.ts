@@ -1,31 +1,60 @@
-import Redis from 'ioredis';
+import IORedis from 'ioredis';
+import { Redis as UpstashRedis } from '@upstash/redis';
+import type { RedisLike } from '../shared/cache/cacheService';
 import { env } from './environment';
 
-let redisClient: Redis | null = null;
+let redisClient: RedisLike | null = null;
+let ioRedisClient: IORedis | null = null;
 
-export function getRedisClient(): Redis | null {
+function createUpstashAdapter(url: string, token: string): RedisLike {
+  const client = new UpstashRedis({
+    url,
+    token,
+    automaticDeserialization: false
+  });
+
+  return {
+    get: (key: string) => client.get<string>(key),
+    set: (key: string, value: string, _expiryMode: 'EX', time: number) =>
+      client.set(key, value, { ex: time }),
+    del: (...keys: string[]) => client.del(...keys),
+    ping: () => client.ping()
+  };
+}
+
+export function getRedisClient(): RedisLike | null {
   if (!env.REDIS_ENABLED) {
     return null;
   }
 
   if (!redisClient) {
-    redisClient = new Redis(env.REDIS_URL, {
-      lazyConnect: true,
-      maxRetriesPerRequest: 1,
-      enableOfflineQueue: false
-    });
+    if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
+      redisClient = createUpstashAdapter(
+        env.UPSTASH_REDIS_REST_URL,
+        env.UPSTASH_REDIS_REST_TOKEN
+      );
+    } else {
+      ioRedisClient = new IORedis(env.REDIS_URL, {
+        lazyConnect: true,
+        maxRetriesPerRequest: 1,
+        enableOfflineQueue: false
+      });
 
-    redisClient.on('error', () => {
-      // Redis is used only as a non-authoritative cache; failures fall back to PostgreSQL.
-    });
+      ioRedisClient.on('error', () => {
+        // Redis is used only as a non-authoritative cache; failures fall back to PostgreSQL.
+      });
+
+      redisClient = ioRedisClient;
+    }
   }
 
   return redisClient;
 }
 
 export async function disconnectRedis(): Promise<void> {
-  if (redisClient) {
-    await redisClient.quit().catch(() => undefined);
-    redisClient = null;
+  if (ioRedisClient) {
+    await ioRedisClient.quit().catch(() => undefined);
+    ioRedisClient = null;
   }
+  redisClient = null;
 }
